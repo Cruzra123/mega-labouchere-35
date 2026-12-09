@@ -1,6 +1,10 @@
+
+
 <!DOCTYPE html>
 
 <html lang="es">
+
+<head>
 
 <meta charset="UTF-8">
 
@@ -34,9 +38,13 @@ small{color:#bbc4cd}
 
 </style>
 
+</head>
+
+<body>
+
 <h1>Mega Labouchere 35</h1>
 
-<small>20 fórmulas · Objetivo $25 · Tope $35 · v3</small>
+<small>20 fórmulas · Objetivo $25 · Tope $35 · v4</small>
 
 <section id="stats"></section>
 
@@ -96,6 +104,8 @@ small{color:#bbc4cd}
 
 <button onclick="restore()">Importar respaldo</button>
 
+<button id="resetBtn" class="p">RESET TOTAL</button>
+
 <p id="storage"></p>
 
 </section>
@@ -136,7 +146,9 @@ resets:0,
 
 ru:0,
 
-rd:0
+rd:0,
+
+active:0
 
 });
 
@@ -162,7 +174,21 @@ f.l.push(f.q.pop());
 
 }
 
+function ensureActive(){
+
+if(!Number.isInteger(s.active)||s.active<0||s.active>=20){
+
+const last=s.history[s.history.length-1];
+
+s.active=last&&Number.isInteger(last.i)&&last.i>=1&&last.i<=20?last.i%20:0;
+
+}
+
+}
+
 s.f.forEach(ensureLower);
+
+ensureActive();
 
 const sum=a=>a.reduce((x,y)=>x+y,0);
 
@@ -338,25 +364,9 @@ f.k+=3;
 
 distribute(u,d);
 
-const reset=s.f.every(f=>raw(f)>=3500);
+// Sin reinicio general automatico.
 
-if(reset){
-
-s.f=Array.from(
-
-{length:20},
-
-(_,j)=>fresh(j)
-
-);
-
-s.ru=0;
-
-s.rd=0;
-
-s.resets++;
-
-}
+// Conservar todas las secuencias y reservas.
 
 s.history.push({
 
@@ -370,17 +380,21 @@ b,
 
 balance:s.balance,
 
-reset
+reset:false
 
 });
 
+// Avanzar de F20 a F1 sin borrar datos.
+
+s.active=(i+1)%s.f.length;
+
 $("amount").value="";
 
-$("msg").textContent=reset?
+$("msg").textContent=i===19?
 
-"Reinicio general registrado":
+"Operación registrada. F1 continúa con su secuencia acumulada.":
 
-"Operación registrada";
+"Operación registrada. Siguiente: F"+(s.active+1);
 
 save();
 
@@ -418,6 +432,8 @@ f.l.length-activeLower(f).length
 
 function render(){
 
+$("formula").value=String(s.active);
+
 $("stats").innerHTML=
 
 "Saldo real: <h1>"+money(s.balance)+"</h1>"+
@@ -430,7 +446,7 @@ money(sum(s.f.map(bet))/20)+
 
 "</p>Operaciones: "+s.history.length+
 
-"<p>Reinicios: "+s.resets+
+"<p>Reinicios generales anteriores: "+s.resets+
 
 "</p>Reserva: "+money(s.ru+s.rd);
 
@@ -536,6 +552,8 @@ s=x;
 
 s.f.forEach(ensureLower);
 
+ensureActive();
+
 save();
 
 render();
@@ -556,19 +574,17 @@ Array.from({length:20},(_,i)=>
 
 ).join("");
 
-$("formula").onchange=show;
+$("formula").onchange=function(){
+
+s.active=Number($("formula").value);
 
 save();
 
-render();
+show();
 
-const resetBtn=document.createElement("button");
+};
 
-resetBtn.textContent="RESET TOTAL";
-
-resetBtn.style.background="#b93838";
-
-resetBtn.onclick=function(){
+$("resetBtn").onclick=function(){
 
 if(!confirm(
 
@@ -577,8 +593,6 @@ if(!confirm(
 ))return;
 
 s=initial();
-
-$("formula").value="0";
 
 $("amount").value="";
 
@@ -590,8 +604,12 @@ render();
 
 };
 
-$("storage").before(resetBtn);
+save();
+
+render();
 
 </script>
+
+</body>
 
 </html>
