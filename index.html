@@ -1,4 +1,4 @@
-
+ 
 
 <!DOCTYPE html>
 
@@ -24,7 +24,9 @@ input,select,button{font:inherit;padding:12px;border-radius:8px;margin:5px 0;box
 
 button{border:0;color:white;background:#34516d}
 
-.g{background:#18794e}.p{background:#b93838}
+.g{background:#18794e}
+
+.p{background:#b93838}
 
 table{width:100%;border-collapse:collapse}
 
@@ -36,7 +38,7 @@ small{color:#bbc4cd}
 
 <h1>Mega Labouchere 35</h1>
 
-<small>20 fórmulas · Objetivo $25 · Tope $35</small>
+<small>20 fórmulas · Objetivo $25 · Tope $35 · v2</small>
 
 <section id="stats"></section>
 
@@ -62,7 +64,21 @@ small{color:#bbc4cd}
 
 <table>
 
-<thead><tr><th>F</th><th>Superior</th><th>Inferior</th><th>Próxima</th></tr></thead>
+<thead>
+
+<tr>
+
+<th>F</th>
+
+<th>Superior</th>
+
+<th>Inferior</th>
+
+<th>Próxima</th>
+
+</tr>
+
+</thead>
 
 <tbody id="rows"></tbody>
 
@@ -116,7 +132,13 @@ balance:103500,
 
 f:Array.from({length:20},(_,i)=>fresh(i)),
 
-history:[],resets:0,ru:0,rd:0
+history:[],
+
+resets:0,
+
+ru:0,
+
+rd:0
 
 });
 
@@ -136,11 +158,15 @@ const sum=a=>a.reduce((x,y)=>x+y,0);
 
 const money=n=>"$"+(n/100).toFixed(2);
 
+const activeLower=f=>
+
+f.q.length?f.l.slice(-1):f.l.slice();
+
 const parts=f=>[
 
 sum(f.q.slice(0,f.k))+f.u,
 
-(f.l[f.l.length-1]||0)+f.d
+sum(activeLower(f))+f.d
 
 ];
 
@@ -166,7 +192,9 @@ $("storage").textContent="Error de guardado. Exporta un respaldo.";
 
 function distribute(u,d){
 
-s.ru+=u;s.rd+=d;
+s.ru+=u;
+
+s.rd+=d;
 
 for(const target of [2500,3500]){
 
@@ -182,15 +210,31 @@ const total=s.ru+s.rd;
 
 if(!total)return;
 
-const n=Math.min(target-raw(f),
+const n=Math.min(
 
-Math.ceil(total/(eligible.length-j)));
+target-raw(f),
 
-const a=Math.min(s.ru,Math.round(n*s.ru/total));
+Math.ceil(total/(eligible.length-j))
+
+);
+
+const a=Math.min(
+
+s.ru,
+
+Math.round(n*s.ru/total)
+
+);
 
 const b=n-a;
 
-f.u+=a;f.d+=b;s.ru-=a;s.rd-=b;
+f.u+=a;
+
+f.d+=b;
+
+s.ru-=a;
+
+s.rd-=b;
 
 });
 
@@ -206,17 +250,27 @@ const a=Math.round(Number($("amount").value)*100);
 
 const i=Number($("formula").value);
 
-const f=s.f[i],p=parts(f),total=sum(p),b=bet(f);
+const f=s.f[i];
+
+const p=parts(f);
+
+const total=sum(p);
+
+const b=bet(f);
 
 if(!Number.isSafeInteger(a)||a<=0){
 
-$("msg").textContent="Importe inválido";return;
+$("msg").textContent="Importe inválido";
+
+return;
 
 }
 
 if(!w&&a>s.balance){
 
-$("msg").textContent="Saldo insuficiente";return;
+$("msg").textContent="Saldo insuficiente";
+
+return;
 
 }
 
@@ -232,11 +286,29 @@ u=Math.round(deficit*(total?p[0]/total:0));
 
 d=deficit-u;
 
+const usedLower=activeLower(f).length;
+
 f.q=f.q.slice(f.k);
 
-f.l.pop();f.k=3;f.u=0;f.d=0;
+f.l.splice(
 
-if(!f.q.length&&!f.l.length)s.f[i]=fresh(i);
+f.l.length-usedLower,
+
+usedLower
+
+);
+
+f.k=3;
+
+f.u=0;
+
+f.d=0;
+
+if(!f.q.length&&!f.l.length){
+
+s.f[i]=fresh(i);
+
+}
 
 }else{
 
@@ -244,7 +316,9 @@ u=Math.round(a*(total?p[0]/total:0));
 
 d=a-u;
 
-f.l.push(a);f.k+=3;
+f.l.push(a);
+
+f.k+=3;
 
 }
 
@@ -254,15 +328,35 @@ const reset=s.f.every(f=>raw(f)>=3500);
 
 if(reset){
 
-s.f=Array.from({length:20},(_,j)=>fresh(j));
+s.f=Array.from(
 
-s.ru=0;s.rd=0;s.resets++;
+{length:20},
+
+(_,j)=>fresh(j)
+
+);
+
+s.ru=0;
+
+s.rd=0;
+
+s.resets++;
 
 }
 
 s.history.push({
 
-i:i+1,w,a,b,balance:s.balance,reset
+i:i+1,
+
+w,
+
+a,
+
+b,
+
+balance:s.balance,
+
+reset
 
 });
 
@@ -270,9 +364,13 @@ $("amount").value="";
 
 $("msg").textContent=reset?
 
-"Reinicio general registrado":"Operación registrada";
+"Reinicio general registrado":
 
-save();render();
+"Operación registrada";
+
+save();
+
+render();
 
 }
 
@@ -284,9 +382,23 @@ $("next").textContent=
 
 "Próxima: "+money(bet(f))+
 
-" | Superiores: "+f.q.slice(0,f.k).map(n=>n/100).join(", ")+
+" | Superiores: "+
 
-" | Inferior: "+money(f.l[f.l.length-1]||0);
+f.q.slice(0,f.k).map(n=>n/100).join(", ")+
+
+" | Inferiores activos: "+
+
+activeLower(f).map(money).join(", ")+
+
+" | Reserva inferior: "+
+
+f.l.slice(
+
+0,
+
+f.l.length-activeLower(f).length
+
+).map(money).join(", ");
 
 }
 
@@ -298,7 +410,9 @@ $("stats").innerHTML=
 
 "Ganancia neta: "+money(s.balance-103500)+
 
-"<p>Apuesta promedio: "+money(sum(s.f.map(bet))/20)+
+"<p>Apuesta promedio: "+
+
+money(sum(s.f.map(bet))/20)+
 
 "</p>Operaciones: "+s.history.length+
 
@@ -310,19 +424,33 @@ $("rows").innerHTML=s.f.map((f,i)=>{
 
 const p=parts(f);
 
-return "<tr><td>"+(i+1)+"</td><td>"+money(p[0])+
+return "<tr><td>"+(i+1)+
 
-"</td><td>"+money(p[1])+"</td><td><b>"+money(bet(f))+
+"</td><td>"+money(p[0])+
+
+"</td><td>"+money(p[1])+
+
+"</td><td><b>"+money(bet(f))+
 
 "</b></td></tr>";
 
 }).join("");
 
-$("history").innerHTML=s.history.slice(-100).reverse().map(h=>
+$("history").innerHTML=
 
-"<p>F"+h.i+" · "+(h.w?"G":"P")+" · "+money(h.a)+
+s.history.slice(-100).reverse().map(h=>
 
-" · Saldo "+money(h.balance)+"</p>").join("");
+"<p>F"+h.i+
+
+" · "+(h.w?"G":"P")+
+
+" · "+money(h.a)+
+
+" · Saldo "+money(h.balance)+
+
+"</p>"
+
+).join("");
 
 show();
 
@@ -330,15 +458,31 @@ show();
 
 function backup(){
 
-const blob=new Blob([JSON.stringify(s)],{type:"application/json"});
+const blob=new Blob(
+
+[JSON.stringify(s)],
+
+{type:"application/json"}
+
+);
 
 const url=URL.createObjectURL(blob);
 
 const a=document.createElement("a");
 
-a.href=url;a.download="mega35-respaldo.json";a.click();
+a.href=url;
 
-setTimeout(()=>URL.revokeObjectURL(url),1000);
+a.download="mega35-respaldo.json";
+
+a.click();
+
+setTimeout(
+
+()=>URL.revokeObjectURL(url),
+
+1000
+
+);
 
 }
 
@@ -346,48 +490,92 @@ async function restore(){
 
 try{
 
-const x=JSON.parse(await $("file").files[0].text());
+const x=JSON.parse(
 
-if(!Array.isArray(x.f)||x.f.length!==20||
+await $("file").files[0].text()
 
-!Array.isArray(x.history)||!Number.isFinite(x.balance)||
+);
 
-!x.f.every(f=>Array.isArray(f.q)&&Array.isArray(f.l)&&
+if(!Array.isArray(x.f)||
 
-[f.k,f.u,f.d,...f.q,...f.l].every(Number.isFinite))||
+x.f.length!==20||
+
+!Array.isArray(x.history)||
+
+!Number.isFinite(x.balance)||
+
+!x.f.every(f=>
+
+Array.isArray(f.q)&&
+
+Array.isArray(f.l)&&
+
+[f.k,f.u,f.d,...f.q,...f.l].every(Number.isFinite)
+
+)||
 
 ![x.ru,x.rd,x.resets].every(Number.isFinite))
 
 throw Error();
 
-s=x;save();render();
+s=x;
 
-}catch(e){alert("Respaldo inválido");}
+save();
+
+render();
+
+}catch(e){
+
+alert("Respaldo inválido");
 
 }
 
-$("formula").innerHTML=Array.from({length:20},(_,i)=>
+}
 
-'<option value="'+i+'">Fórmula '+(i+1)+'</option>').join("");
+$("formula").innerHTML=
+
+Array.from({length:20},(_,i)=>
+
+'<option value="'+i+'">Fórmula '+(i+1)+'</option>'
+
+).join("");
 
 $("formula").onchange=show;
 
-save();render();
+save();
 
-const resetBtn = document.createElement("button");
-resetBtn.textContent = "RESET TOTAL";
-resetBtn.style.background = "#b93838";
+render();
 
-resetBtn.onclick = function() {
-  if (!confirm("¿Reiniciar todas las fórmulas y el saldo?")) return;
-  s = initial();
-  $("formula").value = "0";
-  $("amount").value = "";
-  $("msg").textContent = "Reinicio total completado";
-  save();
-  render();
+const resetBtn=document.createElement("button");
+
+resetBtn.textContent="RESET TOTAL";
+
+resetBtn.style.background="#b93838";
+
+resetBtn.onclick=function(){
+
+if(!confirm(
+
+"¿Reiniciar todas las fórmulas y el saldo?"
+
+))return;
+
+s=initial();
+
+$("formula").value="0";
+
+$("amount").value="";
+
+$("msg").textContent="Reinicio total completado";
+
+save();
+
+render();
+
 };
 
 $("storage").before(resetBtn);
+
 </script>
+
 </html>
