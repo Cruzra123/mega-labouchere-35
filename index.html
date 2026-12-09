@@ -374,6 +374,20 @@ $("formula").onchange=show;
 
 save();render();
 
-</script>
+const resetBtn = document.createElement("button");
+resetBtn.textContent = "RESET TOTAL";
+resetBtn.style.background = "#b93838";
 
+resetBtn.onclick = function() {
+  if (!confirm("¿Reiniciar todas las fórmulas y el saldo?")) return;
+  s = initial();
+  $("formula").value = "0";
+  $("amount").value = "";
+  $("msg").textContent = "Reinicio total completado";
+  save();
+  render();
+};
+
+$("storage").before(resetBtn);
+</script>
 </html>
