@@ -34,8 +34,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </head>
 <body>
 <h1>Mega Labouchere · Capital dinámico</h1>
-<small>20 fórmulas · Cálculo automático · v8</small>
-<small>v8: estadísticas, auditoría, historial filtrable y respaldo. Las reglas de v6 se mantienen.</small>
+<small>20 fórmulas · Cálculo automático · v9</small>
+<small>v9: resultados reales, auditoría de redistribución y alertas de riesgo. Las reglas de v6 se mantienen.</small>
 <section id="capitalStats" aria-live="polite"></section>
 <section id="stats"></section>
 
@@ -58,6 +58,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </table></div>
 </section>
 <section id="performance" aria-live="polite"></section>
+<section><h2>Control de riesgo</h2><label for="riskLimit">Alerta de pérdida neta desde el capital inicial ($)</label><input id="riskLimit" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Sin límite configurado"><button id="riskSave">Guardar alerta</button><div id="riskStatus" role="status"></div><small>Alerta informativa, no detiene el registro de resultados ya ocurridos. No indica cuánto apostar ni cuánto depositar.</small></section>
+<section id="comparison"></section>
+<section id="distributionAudit"></section>
 <section><h2>Evolución del saldo</h2><svg id="balanceChart" viewBox="0 0 320 150" role="img" aria-label="Gráfico del saldo histórico"></svg><p id="chartInfo"></p></section>
 <section><h2>Control de datos</h2><div id="audit"></div><small>Los resultados registrados son manuales. No se verifican con una cuenta externa.</small></section>
 <section>
@@ -164,6 +167,7 @@ $("msg").textContent="El cambio está en memoria, pero no se guardó. Exporta un
 }
 }
 function distribute(u,d){
+const ledger={beforeU:s.ru,beforeD:s.rd,addedU:u,addedD:d,allocations:[]};
 s.ru+=u;
 s.rd+=d;
 for(const target of [2500,3500]){
@@ -180,9 +184,12 @@ f.u+=a;
 f.d+=b;
 s.ru-=a;
 s.rd-=b;
+ledger.allocations.push({i:s.f.indexOf(f)+1,u:a,d:b,target});
 });
 }
 }
+ledger.afterU=s.ru;ledger.afterD=s.rd;
+return ledger;
 }
 function freshStorage(){
 if(storageBlocked)return false;
@@ -205,7 +212,7 @@ if(!w&&a>s.balance){
 $("msg").textContent="Saldo insuficiente";
 return;
 }
-if(a>3500&&!confirm("El importe real supera $35. ¿Confirmas que estás registrando un resultado ya ocurrido?"))return;
+if(!w&&(a>b||a>3500)&&!confirm("La pérdida real ("+money(a)+") supera la sugerencia ("+money(b)+") o el tope de $35. Confirma solo si es un resultado ya ocurrido."))return;
 if(!Number.isSafeInteger(s.balance+(w?a:-a))){$("msg").textContent="Importe fuera de rango";return;}
 // Guardar solo el estado anterior necesario; no duplicar todo el historial.
 s.undo={balance:s.balance,f:JSON.parse(JSON.stringify(s.f)),ru:s.ru,rd:s.rd,
@@ -235,10 +242,10 @@ f.k+=3;
 }
 // En ganancias, repartir únicamente el déficit; en pérdidas,
 // permitir repartir la reserva anterior sin añadir la pérdida otra vez.
-distribute(u,d);
+const redistribution=distribute(u,d);
 // No reiniciar todas las fórmulas cuando alcancen el tope.
 // Las secuencias, los ajustes y la reserva permanecen acumulados.
-s.history.push({i:i+1,w,a,b,theoretical:total,at:new Date().toISOString(),balance:s.balance,reset:false});
+s.history.push({i:i+1,w,a,b,theoretical:total,redistribution,at:new Date().toISOString(),balance:s.balance,reset:false});
 // Avanzar solamente la posición: de F20 vuelve a F1.
 s.active=(i+1)%s.f.length;
 $("amount").value="";
@@ -300,6 +307,9 @@ const metrics=[
 ["Resultado neto del historial",money(m.net)],
 ["Ganancia media por operación",m.count?money(m.net/m.count):"—"],
 ["Factor de beneficio",m.grossLoss?(m.grossWin/m.grossLoss).toFixed(2):"—"],
+["Ganancia real media por victoria",m.wins?money(m.grossWin/m.wins):"—"],
+["Pérdida real media por derrota",m.losses?money(m.grossLoss/m.losses):"—"],
+["Relación ganancia / pérdida media",m.wins&&m.losses&&m.grossLoss?(m.grossWin*m.losses/(m.grossLoss*m.wins)).toFixed(3)+":1":"—"],
 ["Operaciones al tope de $35",m.knownCaps?m.caps+" / "+m.knownCaps:"—"],
 ["Fórmulas ahora al tope",s.f.filter(f=>raw(f)>=3500).length+" / 20"],
 ["Valor total de secuencias y reserva",money(m.outstanding)]
@@ -335,14 +345,43 @@ const p=parts(f);
 return "<tr><td>"+(i+1)+"</td><td>"+money(p[0])+
 "</td><td>"+money(p[1])+"</td><td>"+money(raw(f))+"</td><td><b>"+money(bet(f))+"</b></td></tr>";
 }).join("");
-renderHistory();renderAudit();renderChart();
+renderHistory();renderAudit();renderChart();renderComparison();renderDistribution();renderRisk();
 show();
 }
+function summary(rows){
+const n=rows.length,w=rows.filter(h=>h.w).length,loss=rows.filter(h=>!h.w),known=loss.filter(h=>nonneg(h.b));
+return {n,w,losses:n-w,net:sum(rows.map(h=>h.w?h.a:-h.a)),overCap:loss.filter(h=>h.a>3500).length,capExcess:sum(loss.map(h=>Math.max(0,h.a-3500))),overSuggested:known.filter(h=>h.a>h.b).length,suggestedExcess:sum(known.map(h=>Math.max(0,h.a-h.b))),known:known.length};
+}
+function renderComparison(){
+const a=summary(s.history);
+const metric=(label,value)=>`<div class="metric"><small>${label}</small><b>${value}</b></div>`;
+const table=(title,groups)=>`<h3>${title}</h3><div class="tablewrap"><table><thead><tr><th>Grupo</th><th>G/P</th><th>% G</th><th>Neto</th></tr></thead><tbody>${groups.map(([label,rows])=>{const m=summary(rows);return `<tr><td>${label}</td><td>${m.w}/${m.losses}</td><td>${m.n?pct(m.w/m.n*100):"—"}</td><td>${money(m.net)}</td></tr>`;}).join("")}</tbody></table></div>`;
+const seq=["A","B","C"].map((v,i)=>[v,s.history.filter(h=>(h.i-1)%3===i)]);
+const formulas=Array.from({length:20},(_,i)=>["F"+(i+1),s.history.filter(h=>h.i===i+1)]);
+const rounds=[];for(let i=0;i<s.history.length;i+=20)rounds.push([String(i/20+1)+(s.history.length-i<20?" (parcial)":""),s.history.slice(i,i+20)]);
+$("comparison").innerHTML="<h2>Auditoría de importes y grupos</h2><div class='metrics'>"+
+metric("Pérdidas reales superiores a $35",a.overCap+" / "+a.losses)+metric("Exceso total sobre $35",money(a.capExcess))+
+metric("Pérdidas superiores a la sugerencia",a.overSuggested+" / "+a.known)+metric("Exceso total sobre sugerencias",money(a.suggestedExcess))+"</div>"+
+"<p><small>Estos excesos comparan pérdidas netas registradas con importes sugeridos, no prueban cuál fue la apuesta real. Son datos históricos, no una estrategia ni una predicción. Las vueltas agrupan cada 20 operaciones en orden de registro.</small></p>"+table("Por secuencia original",seq)+table("Por vuelta",rounds)+"<details><summary>Por fórmula individual</summary>"+table("F1–F20",formulas)+"</details>";
+}
+function ledgerValid(r){return !!r&&[r.beforeU,r.beforeD,r.addedU,r.addedD,r.afterU,r.afterD].every(nonneg)&&Array.isArray(r.allocations)&&r.allocations.every(x=>x&&Number.isInteger(x.i)&&x.i>=1&&x.i<=20&&nonneg(x.u)&&nonneg(x.d)&&[2500,3500].includes(x.target));}
+function ledgerCheck(h){const r=h.redistribution;if(!ledgerValid(r))return false;return r.beforeU+r.addedU-sum(r.allocations.map(x=>x.u))===r.afterU&&r.beforeD+r.addedD-sum(r.allocations.map(x=>x.d))===r.afterD&&(!h.w?r.addedU+r.addedD===0:nonneg(h.theoretical)&&r.addedU+r.addedD===Math.max(0,h.theoretical-h.a));}
+function renderDistribution(){
+const logged=s.history.filter(h=>h.redistribution!==undefined);
+const checked=logged.filter(ledgerCheck).length;
+const old=s.history.length-logged.length;
+const last=logged[logged.length-1];
+const currentMatches=!last||!ledgerValid(last.redistribution)||last!==s.history[s.history.length-1]?null:last.redistribution.afterU===s.ru&&last.redistribution.afterD===s.rd;
+const rows=s.history.map((h,i)=>({h,i})).filter(({h})=>ledgerValid(h.redistribution)).slice(-25).reverse().map(({h,i})=>{const r=h.redistribution;return `<tr><td>${i+1} / F${h.i}</td><td>${money(r.beforeU+r.beforeD)}</td><td>${money(r.addedU+r.addedD)}</td><td>${money(sum(r.allocations.map(x=>x.u+x.d)))}</td><td>${money(r.afterU+r.afterD)}</td><td>${ledgerCheck(h)?"OK":"Revisar"}</td></tr>`;}).join("");
+$("distributionAudit").innerHTML=`<h2>Auditoría de redistribución</h2><p>Reserva superior: <b>${money(s.ru)}</b> · Inferior: <b>${money(s.rd)}</b></p><p>Movimientos con auditoría correcta: ${checked} / ${logged.length}. Sin registro detallado antiguo: ${old}.</p>${currentMatches===false?'<p class="notice">La última reserva auditada no coincide con el estado actual.</p>':""}${old?'<p class="notice">La reserva heredada se conserva sin modificar. No es posible certificar ni eliminar duplicados antiguos solo con el historial disponible.</p>':""}<div class="tablewrap"><table><thead><tr><th>Op. / F</th><th>Antes</th><th>Añadido</th><th>Repartido</th><th>Después</th><th>Control</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Sin movimientos detallados todavía.</td></tr>'}</tbody></table></div><p><small>Últimos 25 movimientos detallados. El respaldo JSON conserva cada asignación superior e inferior por fórmula desde v9. Las pérdidas nuevas no se añaden a la reserva; las ganancias registran solo el déficit teórico, conforme a las reglas existentes. Una conciliación correcta no demuestra rentabilidad.</small></p>`;
+}
+function renderRisk(){const limit=nonneg(s.riskLimit)&&s.riskLimit>0?s.riskLimit:null;const loss=Math.max(0,baseCapital-s.balance),m=performance();$("riskLimit").value=limit?(limit/100).toFixed(2):"";const alerts=[];if(limit&&loss>=limit)alerts.push("Alerta: se alcanzó el límite de pérdida neta configurado. Considera detener las apuestas.");if(m.maxDDPct>=20)alerts.push("La caída histórica alcanzó al menos 20% desde un pico.");if(s.balance===0)alerts.push("Saldo cero.");$("riskStatus").textContent=(limit?"Límite de alerta: "+money(limit)+". ":"Sin alerta personal configurada. ")+"Pérdida neta actual: "+money(loss)+". "+alerts.join(" ");$("riskStatus").className=alerts.length?"notice":"";}
+$("riskSave").onclick=function(){if(!freshStorage())return;const value=$("riskLimit").value.trim();const n=Math.round(Number(value)*100);if(value&&(!nonneg(n)||n===0)){ $("riskStatus").textContent="Importe inválido.";return;}if(value)s.riskLimit=n;else delete s.riskLimit;save();renderRisk();};
 function renderHistory(){
 const filter=$("historyFilter").value||"all", formula=$("historyFormula").value||"all";
 const rows=s.history.filter(h=>(filter==="all"||(filter==="win"?h.w:!h.w))&&(formula==="all"||h.i===Number(formula)));
 $("historyCount").textContent=`${rows.length} coincidencias · mostrando hasta 100 recientes`;
-$("history").innerHTML=rows.slice(-100).reverse().map(h=>"<p>F"+h.i+" · "+(h.w?"G":"P")+" · "+money(h.a)+" · Saldo "+money(h.balance)+"</p>").join("")||"<p>Sin operaciones.</p>";
+$("history").innerHTML=rows.slice(-100).reverse().map(h=>"<p>F"+h.i+" · "+(h.w?"G":"P")+" · "+money(h.a)+" · Sugerido "+(nonneg(h.b)?money(h.b):"—")+" · Saldo "+money(h.balance)+(!h.w&&h.a>3500?" · Pérdida superior a $35":"")+"</p>").join("")||"<p>Sin operaciones.</p>";
 }
 function renderAudit(){
 let expected=baseCapital, mismatches=0;
@@ -352,7 +391,8 @@ const issues=[];
 if(mismatches)issues.push(`${mismatches} movimientos con diferencia respecto al saldo anterior.`);
 if(endMismatch)issues.push("El saldo actual no coincide con el último saldo del historial.");
 if(s.balance===0)issues.push("Saldo registrado en cero.");
-if(s.history.some(h=>h.a>3500))issues.push("Hay importes reales superiores al tope sugerido de $35.");
+if(s.history.some(h=>!h.w&&h.a>3500))issues.push("Hay pérdidas reales superiores al tope sugerido de $35.");
+if(s.history.some(h=>h.redistribution!==undefined&&!ledgerCheck(h)))issues.push("Hay movimientos de redistribución v9 que requieren revisión.");
 $("audit").textContent=issues.length?issues.join(" "):"Sin diferencias aritméticas detectadas en el historial disponible.";
 $("audit").className=issues.length?"notice":"";
 }
@@ -367,8 +407,8 @@ $("balanceChart").innerHTML='<path d="M12 18 V132 H308" fill="none" stroke="#849
 $("chartInfo").textContent=`Inicio ${money(baseCapital)} · Saldo registrado ${money(s.balance)} · ${s.history.length} operaciones`+(count>1000?" · Gráfico simplificado":"");
 }
 function exportCSV(){
-const header="operacion,formula,resultado,importe_real_usd,saldo_usd,sugerido_usd,teorico_usd,fecha_utc";
-const rows=s.history.map((h,i)=>[i+1,h.i,h.w?"G":"P",(h.a/100).toFixed(2),(h.balance/100).toFixed(2),nonneg(h.b)?(h.b/100).toFixed(2):"",nonneg(h.theoretical)?(h.theoretical/100).toFixed(2):"",typeof h.at==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(h.at)?h.at:""].join(","));
+const header="operacion,formula,resultado,importe_real_usd,saldo_usd,sugerido_usd,teorico_usd,fecha_utc,reserva_antes_usd,reserva_agregada_usd,reserva_repartida_usd,reserva_despues_usd";
+const rows=s.history.map((h,i)=>[i+1,h.i,h.w?"G":"P",(h.a/100).toFixed(2),(h.balance/100).toFixed(2),nonneg(h.b)?(h.b/100).toFixed(2):"",nonneg(h.theoretical)?(h.theoretical/100).toFixed(2):"",typeof h.at==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(h.at)?h.at:"",...(ledgerValid(h.redistribution)?[h.redistribution.beforeU+h.redistribution.beforeD,h.redistribution.addedU+h.redistribution.addedD,sum(h.redistribution.allocations.map(x=>x.u+x.d)),h.redistribution.afterU+h.redistribution.afterD].map(n=>(n/100).toFixed(2)):["","","",""])].join(","));
 download(new Blob([header+"\r\n"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}),"mega35-historial.csv");
 }
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
