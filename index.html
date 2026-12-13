@@ -1,456 +1,1397 @@
-<!DOCTYPE html>
+
+
+<!doctype html>
+
 <html lang="es">
+
 <head>
-<meta charset="UTF-8">
+
+<meta charset="utf-8">
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Mega Labouchere · Capital dinámico</title>
+
+<title>Mega Labouchere V10</title>
+
 <style>
-body{background:#101418;color:white;font:16px system-ui;margin:16px auto;max-width:800px;padding:0 12px}
-h1{font-size:25px}
-section{background:#1c242c;padding:16px;border-radius:12px;margin:12px 0}
-input,select,button{font:inherit;padding:12px;border-radius:8px;margin:5px 0;box-sizing:border-box;width:100%}
-button{border:0;color:white;background:#34516d}
-button:disabled{opacity:.45}
-.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.metric{background:#101418;padding:10px;border-radius:8px;overflow-wrap:anywhere}
-.metric b{display:block;font-size:20px;margin-top:4px}
-.g{background:#18794e}
-.p{background:#b93838}
-table{width:100%;border-collapse:collapse;font-size:13px}
-#capitalStats h1{font-size:32px;margin:8px 0}
-hr{border:0;border-top:1px solid #46515a}
-td,th{padding:9px 3px;border-bottom:1px solid #46515a;text-align:right}
-small{color:#bbc4cd}
-summary{cursor:pointer;font-weight:600;padding:8px 0}
-input,select{background:#f5f7f9;color:#101418}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a4cfff;outline-offset:2px}
-#balanceChart{width:100%;height:auto;display:block;margin:12px 0}
-.notice{border-left:3px solid #e1b15e;padding:8px 12px;background:#292820;overflow-wrap:anywhere}
-.tablewrap{overflow-x:auto}
-@media(max-width:360px){.metrics{grid-template-columns:1fr}}
+
+:root{
+
+color-scheme:dark;
+
+--bg:#101418;
+
+--panel:#1d252e;
+
+--muted:#bbc7d3;
+
+--line:#394653;
+
+--accent:#a5cdfb
+
+}
+
+*{box-sizing:border-box}
+
+body{
+
+background:var(--bg);
+
+color:#f1f5f9;
+
+font:16px system-ui;
+
+margin:0 auto;
+
+padding:16px;
+
+max-width:780px
+
+}
+
+h1{font-size:25px;margin:6px 0}
+
+h2{font-size:19px;margin:0 0 12px}
+
+p{margin:8px 0}
+
+small,.muted{color:var(--muted)}
+
+section{
+
+background:var(--panel);
+
+padding:16px;
+
+border-radius:12px;
+
+margin:14px 0
+
+}
+
+button,input,select{
+
+font:inherit;
+
+padding:11px;
+
+border-radius:8px;
+
+border:1px solid var(--line)
+
+}
+
+button{background:#31465c;color:white;cursor:pointer}
+
+button:disabled{opacity:.4}
+
+input,select{
+
+background:#f3f6f9;
+
+color:#14202c;
+
+width:100%;
+
+margin:6px 0 12px
+
+}
+
+label{display:block;font-weight:600}
+
+button.g{background:#245d49}
+
+button.p{background:#813f40}
+
+.grid{
+
+display:grid;
+
+grid-template-columns:1fr 1fr;
+
+gap:12px
+
+}
+
+.metric{
+
+border:1px solid var(--line);
+
+border-radius:8px;
+
+padding:10px
+
+}
+
+.metric b{
+
+display:block;
+
+font-size:21px;
+
+margin-top:4px
+
+}
+
+.notice{
+
+border-left:3px solid #e3bd76;
+
+padding:10px;
+
+background:#302a22;
+
+overflow-wrap:anywhere
+
+}
+
+.scroll{overflow:auto}
+
+table{
+
+width:100%;
+
+border-collapse:collapse;
+
+font-variant-numeric:tabular-nums
+
+}
+
+th,td{
+
+padding:8px 5px;
+
+border-bottom:1px solid var(--line);
+
+text-align:right;
+
+white-space:nowrap
+
+}
+
+th:first-child,td:first-child{text-align:left}
+
+button:focus-visible,input:focus-visible,select:focus-visible{
+
+outline:3px solid var(--accent)
+
+}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+
+#message{overflow-wrap:anywhere}
+
+details{margin:10px 0}
+
+summary{cursor:pointer;color:var(--accent)}
 
 </style>
+
 </head>
+
 <body>
-<h1>Mega Labouchere · Capital dinámico</h1>
-<small>20 fórmulas · Cálculo automático · v9</small>
-<small>v9: resultados reales, auditoría de redistribución y alertas de riesgo. Las reglas de v6 se mantienen.</small>
-<section id="capitalStats" aria-live="polite"></section>
-<section id="stats"></section>
+
+<h1>Mega Labouchere V10</h1>
+
+<small>Registro colectivo proporcional</small>
+
+<p class="notice">
+
+Version experimental. La redistribucion no garantiza ganancias.
+
+El CAP es una referencia teorica.
+
+Registra solamente operaciones ya realizadas.
+
+</p>
 
 <section>
+
+<h2>Capital y pendiente real</h2>
+
+<div id="metrics" class="grid"></div>
+
+<p id="risk" class="muted"></p>
+
+</section>
+
+<section>
+
+<h2>Registrar resultado real</h2>
+
+<label for="formula">Formula</label>
+
 <select id="formula"></select>
-<p id="next"></p>
-<label for="amount">Importe neto real (sin incluir devolución de la apuesta)</label>
-<input id="amount" inputmode="decimal" type="number" min="0.01" step="0.01" placeholder="Importe real ($)">
-<button class="g" onclick="record(true)">G · Ganancia</button>
-<button class="p" onclick="record(false)">P · Pérdida</button>
-<button id="undoBtn" onclick="undoLast()" disabled>Deshacer última operación</button>
-<p id="msg" role="status"></p>
-</section>
-<section>
-<h2>20 fórmulas</h2>
-<div class="tablewrap">
-<table>
-<thead><tr><th>F</th><th>Superior</th><th>Inferior</th><th>Teórica</th><th>Con tope</th></tr></thead>
-<tbody id="rows"></tbody>
-</table></div>
-</section>
-<section id="performance" aria-live="polite"></section>
-<section><h2>Control de riesgo</h2><label for="riskLimit">Alerta de pérdida neta desde el capital inicial ($)</label><input id="riskLimit" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Sin límite configurado"><button id="riskSave">Guardar alerta</button><div id="riskStatus" role="status"></div><small>Alerta informativa, no detiene el registro de resultados ya ocurridos. No indica cuánto apostar ni cuánto depositar.</small></section>
-<section id="comparison"></section>
-<section id="distributionAudit"></section>
-<section><h2>Evolución del saldo</h2><svg id="balanceChart" viewBox="0 0 320 150" role="img" aria-label="Gráfico del saldo histórico"></svg><p id="chartInfo"></p></section>
-<section><h2>Control de datos</h2><div id="audit"></div><small>Los resultados registrados son manuales. No se verifican con una cuenta externa.</small></section>
-<section>
-<h2>Historial</h2>
-<label for="historyFilter">Filtrar resultados</label><select id="historyFilter"><option value="all">Todas las operaciones</option><option value="win">Ganancias</option><option value="loss">Pérdidas</option></select>
-<label for="historyFormula">Filtrar fórmula</label><select id="historyFormula"><option value="all">Todas las fórmulas</option></select>
-<p id="historyCount"></p>
-<div id="history"></div>
-<button onclick="exportCSV()">Exportar historial CSV</button>
-<button onclick="backup()">Exportar respaldo JSON</button>
-<input type="file" id="file" accept=".json">
-<button onclick="restore()">Importar respaldo</button>
-<button id="resetBtn" class="p">RESET TOTAL</button>
-<p id="storage"></p>
-</section>
-<script>
-const $=id=>document.getElementById(id);
-const bases=[
-[1,1,2,2,1,1,3,4,1,1,5,5,1,1,16],
-[1,1,2,2,1,1,3,3,1,1,4,4,1,1,5,5,16],
-[1,1,2,3,7,12,1,1,2,3,7,13,1,1,2,3,8,13,1,1,2,3,8]
-];
-const fresh=i=>({
-q:bases[i%3].slice(0,-1).map(x=>x*100),
-l:[bases[i%3].slice(-1)[0]*100],
-k:3,u:0,d:0
-});
-const initial=()=>({
-balance:103500,
-f:Array.from({length:20},(_,i)=>fresh(i)),
-history:[],resets:0,ru:0,rd:0,active:0
-});
-// Mantener la clave anterior para conservar los datos locales de v3.
-const key="mega35-v1";
-let s=initial();
-let storageBlocked=false;
-let lastStored=null;
-const nonneg=n=>Number.isSafeInteger(n)&&n>=0;
-function validState(x){
-return !!x&&nonneg(x.balance)&&Array.isArray(x.f)&&x.f.length===20&&
-x.f.every(f=>f&&Array.isArray(f.q)&&Array.isArray(f.l)&&
-[f.k,f.u,f.d,...f.q,...f.l].every(nonneg)&&f.k>=1)&&
-Array.isArray(x.history)&&x.history.every(h=>h&&Number.isInteger(h.i)&&h.i>=1&&h.i<=20&&
-typeof h.w==="boolean"&&nonneg(h.a)&&nonneg(h.balance))&&
-[x.ru,x.rd,x.resets].every(nonneg);
-}
-try{
-const saved=localStorage.getItem(key);lastStored=saved;
-if(saved){const x=JSON.parse(saved);if(!validState(x))throw Error();s=x;}
-}catch(e){storageBlocked=true;}
 
-function ensureLower(f){
-if(!f.l.length&&f.q.length){f.l.push(f.q.pop());}
-}
-function ensureActive(){
-if(!Number.isInteger(s.active)||s.active<0||s.active>=20){
-const last=s.history[s.history.length-1];
-s.active=last&&Number.isInteger(last.i)&&last.i>=1&&last.i<=20?last.i%20:0;
-}
-}
-s.f.forEach(ensureLower);
-ensureActive();
+<p id="next"></p>
+
+<label for="amount">Importe neto real en dolares</label>
+
+<input id="amount"
+
+type="number"
+
+inputmode="decimal"
+
+min="0.01"
+
+step="0.01"
+
+placeholder="0.00">
+
+<div class="actions">
+
+<button class="g" id="win">G - Ganancia</button>
+
+<button class="p" id="loss">P - Perdida</button>
+
+<button id="undo">Deshacer</button>
+
+</div>
+
+<p id="message" role="status"></p>
+
+</section>
+
+<section>
+
+<h2>20 formulas</h2>
+
+<small>
+
+Secuencias originales mas reparto del pendiente real.
+
+El valor teorico no es una deuda adicional.
+
+</small>
+
+<div class="scroll">
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>F</th>
+
+<th>Base activa</th>
+
+<th>Pendiente</th>
+
+<th>Teorico</th>
+
+<th>Con CAP</th>
+
+</tr>
+
+</thead>
+
+<tbody id="rows"></tbody>
+
+</table>
+
+</div>
+
+<details>
+
+<summary>Secuencias activas</summary>
+
+<div id="seq"></div>
+
+</details>
+
+</section>
+
+<section>
+
+<h2>Reinicios y control</h2>
+
+<p>
+
+El reinicio devuelve las secuencias a su inicio,
+
+sin cambiar el saldo ni el pendiente.
+
+</p>
+
+<div class="actions">
+
+<button id="reset">Reiniciar secuencias</button>
+
+<button id="export">Exportar respaldo V10</button>
+
+</div>
+
+<p id="audit"></p>
+
+</section>
+
+<section>
+
+<h2>Historial</h2>
+
+<div class="scroll">
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>Op.</th>
+
+<th>F</th>
+
+<th>Resultado</th>
+
+<th>Saldo</th>
+
+<th>Pendiente</th>
+
+<th>Reinicio</th>
+
+</tr>
+
+</thead>
+
+<tbody id="history"></tbody>
+
+</table>
+
+</div>
+
+<small>
+
+Ultimas 40 operaciones.
+
+El respaldo conserva todo el historial.
+
+</small>
+
+</section>
+
+<section>
+
+<h2>Importar y guardar</h2>
+
+<p id="storage" role="status"></p>
+
+<p>
+
+La V10 utiliza un guardado independiente.
+
+La V9 no se sobrescribe.
+
+Las secuencias anteriores se reconstruyen
+
+con las nuevas reglas.
+
+</p>
+
+<input type="file"
+
+id="file"
+
+accept=".json,application/json">
+
+<button id="import">Importar respaldo</button>
+
+<p>
+
+<small>
+
+Exporta siempre un respaldo antes de cambiar
+
+de version o dispositivo.
+
+</small>
+
+</p>
+
+</section>
+
+<script>
+
+const BASES=[
+
+[1,1,2,2,1,1,3,4,1,1,5,5,1,1,16],
+
+[1,1,2,2,1,1,3,3,1,1,4,4,1,1,5,5,16],
+
+[1,1,2,3,7,12,1,1,2,3,7,13,1,1,2,3,8,13,1,1,2,3,8]
+
+];
+
+const START=103500;
+
+const KEY="mega35-v10-proportional";
+
+const OLD="mega35-v1";
+
 const sum=a=>a.reduce((x,y)=>x+y,0);
-const money=n=>"$"+(n/100).toFixed(2);
-const activeLower=f=>f.q.length?f.l.slice(-1):f.l.slice();
-const parts=f=>[
-sum(f.q.slice(0,f.k))+f.u,
-sum(activeLower(f))+f.d
-];
-const raw=f=>sum(parts(f));
-// Mantener los límites operativos originales. El cálculo de capital es informativo.
-const bet=f=>Math.min(3500,raw(f));
-const baseCapital=103500;
-const baseExposure=sum(Array.from({length:20},(_,i)=>raw(fresh(i))));
-function capitalMetrics(){
-const amounts=s.f.map(raw);
-const exposure=sum(amounts);
-const pending=s.ru+s.rd;
-const reference=Math.max(baseCapital,Math.ceil(baseCapital*(exposure+pending)/baseExposure));
-const shortfall=Math.max(0,reference-s.balance);
-return {exposure,pending,reference,shortfall,largest:Math.max(...amounts),capped:sum(s.f.map(bet))};
+
+const safe=n=>Number.isSafeInteger(n);
+
+const money=n=>new Intl.NumberFormat(
+
+"en-US",
+
+{style:"currency",currency:"USD"}
+
+).format(n/100);
+
+function fresh(i){
+
+const a=BASES[i%3].map(n=>n*100);
+
+return{
+
+q:a.slice(0,-1),
+
+l:a.at(-1),
+
+k:3
+
+};
+
 }
-function renderCapital(){
-const m=capitalMetrics();
-$("capitalStats").innerHTML=
-"<small>Capital de referencia dinámico (no garantizado)</small><h1>"+money(m.reference)+"</h1>"+
-"<p>Saldo real registrado: <b>"+money(s.balance)+"</b></p>"+
-"<p>Diferencia frente a la referencia: <b>"+money(m.shortfall)+"</b></p>"+
-"<hr><p>20 próximas jugadas, sin recortar: <b>"+money(m.exposure)+"</b></p>"+
-"<p>Mayor jugada teórica: <b>"+money(m.largest)+"</b></p>"+
-"<p>20 próximas jugadas con tope de $35: <b>"+money(m.capped)+"</b></p>"+
-"<p>Reserva pendiente de redistribuir: "+money(m.pending)+"</p>"+
-"<small>Referencia = $1,035 × (suma de próximas jugadas sin tope + reserva pendiente) / "+money(baseExposure)+", con mínimo de $1,035. Se recalcula después de cada resultado. No es una garantía de suficiencia ni una indicación de depositar más dinero. La suma de una vuelta es una instantánea: las próximas jugadas pueden cambiar. El tope operativo de $35 y el objetivo de $25 se mantienen.</small>";
+
+function initial(){
+
+return{
+
+balance:START,
+
+pending:0,
+
+peak:START,
+
+low:START,
+
+active:0,
+
+formulas:Array.from({length:20},(_,i)=>fresh(i)),
+
+events:[],
+
+history:[],
+
+resets:0,
+
+completed:0,
+
+latch:false,
+
+wins:0,
+
+losses:0,
+
+grossWin:0,
+
+grossLoss:0
+
+};
+
 }
-function save(){
-if(storageBlocked){$("storage").textContent="Guardado bloqueado: no se pudo leer el dato anterior. Importa un respaldo válido para continuar.";return;}
-try{
-const serialized=JSON.stringify(s);
-localStorage.setItem(key,serialized);lastStored=serialized;
-$("storage").textContent="Guardado local activo";
-}catch(e){
-$("storage").textContent="Error de guardado. Exporta un respaldo.";
-$("msg").textContent="El cambio está en memoria, pero no se guardó. Exporta un respaldo antes de cerrar.";
+
+function cap(s){
+
+return Math.max(
+
+3500,
+
+Math.round(s.balance*3500/START)
+
+);
+
 }
+
+function base(f){
+
+return sum(f.q.slice(0,f.k))+f.l;
+
 }
-function distribute(u,d){
-const ledger={beforeU:s.ru,beforeD:s.rd,addedU:u,addedD:d,allocations:[]};
-s.ru+=u;
-s.rd+=d;
-for(const target of [2500,3500]){
-while(s.ru+s.rd>0){
-const eligible=s.f.filter(f=>raw(f)<target);
-if(!eligible.length)break;
-eligible.forEach((f,j)=>{
-const total=s.ru+s.rd;
-if(!total)return;
-const n=Math.min(target-raw(f),Math.ceil(total/(eligible.length-j)));
-const a=Math.min(s.ru,Math.round(n*s.ru/total));
-const b=n-a;
-f.u+=a;
-f.d+=b;
-s.ru-=a;
-s.rd-=b;
-ledger.allocations.push({i:s.f.indexOf(f)+1,u:a,d:b,target});
-});
+
+function shares(s){
+
+const d=Math.floor(s.pending/20);
+
+const r=s.pending%20;
+
+return Array.from(
+
+{length:20},
+
+(_,i)=>d+(i<r?1:0)
+
+);
+
 }
+
+function values(s){
+
+return shares(s).map(
+
+(p,i)=>p+base(s.formulas[i])
+
+);
+
 }
-ledger.afterU=s.ru;ledger.afterD=s.rd;
-return ledger;
+
+function reset(s){
+
+s.formulas=Array.from(
+
+{length:20},
+
+(_,i)=>fresh(i)
+
+);
+
+s.resets++;
+
 }
-function freshStorage(){
-if(storageBlocked)return false;
-try{if(localStorage.getItem(key)!==lastStored){storageBlocked=true;$("msg").textContent="Hay cambios en otra pestaña. Recarga esta página antes de continuar.";$("storage").textContent="Conflicto de guardado. No se sobrescribieron los datos.";return false;}}catch(e){$("msg").textContent="No se pudo verificar el guardado local. Exporta un respaldo.";return false;}return true;
+
+function atCap(s){
+
+return values(s).every(v=>v>=cap(s));
+
 }
-function record(w){
-if(!freshStorage()){if(!$("msg").textContent)$("msg").textContent="Guardado bloqueado. Importa un respaldo o recarga.";return;}
-if(storageBlocked){$("msg").textContent="Importa un respaldo válido antes de registrar.";return;}
-const a=Math.round(Number($("amount").value)*100);
-const i=Number($("formula").value);
-const f=s.f[i];
-const p=parts(f);
-const total=sum(p);
-const b=bet(f);
-if(!Number.isSafeInteger(a)||a<=0){
-$("msg").textContent="Importe inválido";
+
+function audit(s){
+
+if(
+
+s.balance!==START+s.grossWin-s.grossLoss||
+
+s.pending<0||
+
+sum(shares(s))!==s.pending||
+
+s.history.length!==s.wins+s.losses||
+
+!safe(s.balance)||
+
+!safe(s.pending)
+
+){
+
+throw Error("Error de conciliacion");
+
+}
+
+}
+
+function apply(s,e,automatic=false){
+
+if(e.type==="reset"){
+
+reset(s);
+
+s.latch=atCap(s);
+
+s.events.push({type:"reset"});
+
+audit(s);
+
 return;
+
 }
-if(!w&&a>s.balance){
-$("msg").textContent="Saldo insuficiente";
-return;
+
+if(
+
+e.type!=="op"||
+
+!Number.isInteger(e.i)||
+
+e.i<1||
+
+e.i>20||
+
+typeof e.w!=="boolean"||
+
+!safe(e.a)||
+
+e.a<=0||
+
+!safe(s.balance+(e.w?e.a:-e.a))||
+
+!safe(s.pending+(e.w?0:e.a))
+
+){
+
+throw Error("Operacion invalida");
+
 }
-if(!w&&(a>b||a>3500)&&!confirm("La pérdida real ("+money(a)+") supera la sugerencia ("+money(b)+") o el tope de $35. Confirma solo si es un resultado ya ocurrido."))return;
-if(!Number.isSafeInteger(s.balance+(w?a:-a))){$("msg").textContent="Importe fuera de rango";return;}
-// Guardar solo el estado anterior necesario; no duplicar todo el historial.
-s.undo={balance:s.balance,f:JSON.parse(JSON.stringify(s.f)),ru:s.ru,rd:s.rd,
-resets:s.resets,active:i,historyLength:s.history.length};
-s.balance+=w?a:-a;
-let u=0,d=0;
-if(w){
-const deficit=Math.max(0,total-a);
-u=Math.round(deficit*(total?p[0]/total:0));
-d=deficit-u;
-const usedLower=activeLower(f).length;
+
+const i=e.i-1;
+
+const f=s.formulas[i];
+
+const before=s.pending;
+
+const raw=values(s)[i];
+
+const limit=cap(s);
+
+const recovered=e.w?
+
+Math.min(before,e.a):0;
+
+if(e.w){
+
+s.wins++;
+
+s.grossWin+=e.a;
+
+s.balance+=e.a;
+
+s.pending-=recovered;
+
 f.q=f.q.slice(f.k);
-f.l.splice(f.l.length-usedLower,usedLower);
+
 f.k=3;
-f.u=0;
-f.d=0;
-if(!f.q.length&&!f.l.length){
-s.f[i]=fresh(i);
+
+if(!f.q.length){
+
+s.formulas[i]=fresh(i);
+
+s.completed++;
+
 }else{
-ensureLower(f);
+
+f.l=f.q.pop();
+
 }
+
 }else{
-// La pérdida real ya queda registrada en el último inferior.
-// No agregar el mismo importe a la reserva de redistribución.
-f.l.push(a);
+
+s.losses++;
+
+s.grossLoss+=e.a;
+
+s.balance-=e.a;
+
+s.pending+=e.a;
+
 f.k+=3;
+
 }
-// En ganancias, repartir únicamente el déficit; en pérdidas,
-// permitir repartir la reserva anterior sin añadir la pérdida otra vez.
-const redistribution=distribute(u,d);
-// No reiniciar todas las fórmulas cuando alcancen el tope.
-// Las secuencias, los ajustes y la reserva permanecen acumulados.
-s.history.push({i:i+1,w,a,b,theoretical:total,redistribution,at:new Date().toISOString(),balance:s.balance,reset:false});
-// Avanzar solamente la posición: de F20 vuelve a F1.
-s.active=(i+1)%s.f.length;
-$("amount").value="";
-$("msg").textContent=i===19?
-"Operación registrada. F1 continúa con su secuencia acumulada.":
-"Operación registrada. Siguiente: F"+(s.active+1);
-save();
-render();
+
+s.peak=Math.max(s.peak,s.balance);
+
+s.low=Math.min(s.low,s.balance);
+
+s.active=(i+1)%20;
+
+const hit=atCap(s);
+
+const doReset=automatic?
+
+(hit&&!s.latch):
+
+e.reset===true;
+
+if(doReset){
+
+reset(s);
+
 }
-function canUndo(){
-const z=s.undo;
-return !!z&&z.historyLength===s.history.length-1&&z.historyLength>=0&&
-Number.isInteger(z.active)&&z.active>=0&&z.active<20&&
-validState({...z,history:[]});
+
+s.latch=hit;
+
+const event={
+
+type:"op",
+
+i:e.i,
+
+w:e.w,
+
+a:e.a,
+
+reset:doReset
+
+};
+
+if(typeof e.at==="string"){
+
+event.at=e.at;
+
 }
-function undoLast(){
-if(!freshStorage()||!canUndo())return;
-if(!confirm("¿Deshacer la última operación y todos sus ajustes?"))return;
-const z=s.undo;
-s.balance=z.balance;s.f=z.f;s.ru=z.ru;s.rd=z.rd;s.resets=z.resets;s.active=z.active;
-s.history.length=z.historyLength;delete s.undo;
-$("amount").value="";
-$("msg").textContent="Operación deshecha. Estado anterior restaurado.";
-save();render();
+
+s.events.push(event);
+
+s.history.push({
+
+...event,
+
+balance:s.balance,
+
+pending:s.pending,
+
+raw,
+
+limit,
+
+recovered
+
+});
+
+audit(s);
+
+if(
+
+s.pending!==before+(e.w?-recovered:e.a)
+
+){
+
+throw Error("Pendiente inconsistente");
+
 }
-const pct=n=>n.toFixed(2)+"%";
-function performance(){
-let wins=0,losses=0,grossWin=0,grossLoss=0;
-let low=baseCapital,peak=baseCapital,maxDD=0,maxDDPct=0,streak=0,longest=0;
-let caps=0,knownCaps=0,currentDD=0;
-for(const h of s.history){
-if(h.w){wins++;grossWin+=h.a;streak=0;}
-else{losses++;grossLoss+=h.a;streak++;longest=Math.max(longest,streak);}
-low=Math.min(low,h.balance);peak=Math.max(peak,h.balance);
-maxDD=Math.max(maxDD,peak-h.balance);
-if(peak>0)maxDDPct=Math.max(maxDDPct,100*(peak-h.balance)/peak);
-if(nonneg(h.b)){knownCaps++;if(h.b>=3500)caps++;}
+
 }
-const count=wins+losses;
-const outstanding=sum(s.f.map(f=>sum(f.q)+sum(f.l)+f.u+f.d))+s.ru+s.rd;
-return {wins,losses,grossWin,grossLoss,low,peak,maxDD,maxDDPct,longest,caps,knownCaps,count,outstanding,
-streak,currentDD:Math.max(0,peak-s.balance),net:grossWin-grossLoss,wr:count?100*wins/count:0,roi:100*(s.balance-baseCapital)/baseCapital};
+
+function replay(events){
+
+const s=initial();
+
+for(const e of events){
+
+apply(s,e,false);
+
 }
-function renderPerformance(){
-const m=performance();
-const metrics=[
-["Porcentaje de operaciones ganadas",m.count?pct(m.wr):"—"],
-["Rendimiento sobre $1,035",pct(m.roi)],
-["Ganadas / Perdidas",m.wins+" / "+m.losses],
-["Ganancias brutas",money(m.grossWin)],
-["Pérdidas brutas",money(m.grossLoss)],
-["Saldo mínimo histórico",money(m.low)],
-["Saldo máximo histórico",money(m.peak)],
-["Caída máxima desde un pico",money(m.maxDD)],
-["Caída máxima porcentual",pct(m.maxDDPct)],
-["Racha máxima de pérdidas",String(m.longest)],
-["Racha actual de pérdidas",String(m.streak)],
-["Caída actual desde el máximo",money(m.currentDD)],
-["Resultado neto del historial",money(m.net)],
-["Ganancia media por operación",m.count?money(m.net/m.count):"—"],
-["Factor de beneficio",m.grossLoss?(m.grossWin/m.grossLoss).toFixed(2):"—"],
-["Ganancia real media por victoria",m.wins?money(m.grossWin/m.wins):"—"],
-["Pérdida real media por derrota",m.losses?money(m.grossLoss/m.losses):"—"],
-["Relación ganancia / pérdida media",m.wins&&m.losses&&m.grossLoss?(m.grossWin*m.losses/(m.grossLoss*m.wins)).toFixed(3)+":1":"—"],
-["Operaciones al tope de $35",m.knownCaps?m.caps+" / "+m.knownCaps:"—"],
-["Fórmulas ahora al tope",s.f.filter(f=>raw(f)>=3500).length+" / 20"],
-["Valor total de secuencias y reserva",money(m.outstanding)]
-];
-$("performance").innerHTML="<h2>Estadísticas</h2><div class='metrics'>"+
-metrics.map(([label,value])=>"<div class='metric'><small>"+label+"</small><b>"+value+"</b></div>").join("")+"</div>"+
-"<p><small>Datos del historial disponible, con saldo inicial de $1,035. El porcentaje de ganancia cuenta operaciones ganadas, no dinero. El tope histórico cuenta la jugada sugerida, no el importe real. El valor de secuencias incluye números inactivos y originales: no equivale a una deuda ni a pérdidas reales. Deshacer está disponible para la última operación compatible. Las métricas describen resultados pasados; no predicen ganancias futuras.</small></p>";
-if(m.knownCaps<m.count)$("performance").innerHTML+="<small>Algunas operaciones antiguas no incluyen el importe sugerido.</small>";
+
+return s;
+
 }
-function show(){
-const f=s.f[Number($("formula").value)||0];
-$("next").textContent=
-"Próxima con tope: "+money(bet(f))+
-" | Importe teórico: "+money(raw(f))+
-" | Superiores: "+f.q.slice(0,f.k).map(n=>n/100).join(", ")+
-" | Inferiores activos: "+activeLower(f).map(money).join(", ")+
-" | Reserva inferior: "+f.l.slice(0,f.l.length-activeLower(f).length).map(money).join(", ");
+
+function importData(x){
+
+if(!x||typeof x!=="object"){
+
+throw Error("Archivo invalido");
+
 }
-function render(){
-renderCapital();
-renderPerformance();
-$("undoBtn").disabled=storageBlocked||!canUndo();
-$("formula").value=String(s.active);
-$("stats").innerHTML=
-"Saldo real: <h1>"+money(s.balance)+"</h1>"+
-"Ganancia neta: "+money(s.balance-103500)+
-"<p>Apuesta promedio: "+money(sum(s.f.map(bet))/20)+
-"</p>Operaciones: "+s.history.length+
-"<p>Reinicios generales anteriores: "+s.resets+
-"</p>Reserva: "+money(s.ru+s.rd);
-$("rows").innerHTML=s.f.map((f,i)=>{
-const p=parts(f);
-return "<tr><td>"+(i+1)+"</td><td>"+money(p[0])+
-"</td><td>"+money(p[1])+"</td><td>"+money(raw(f))+"</td><td><b>"+money(bet(f))+"</b></td></tr>";
-}).join("");
-renderHistory();renderAudit();renderChart();renderComparison();renderDistribution();renderRisk();
-show();
+
+if(x.version===10&&Array.isArray(x.events)){
+
+return replay(x.events);
+
 }
-function summary(rows){
-const n=rows.length,w=rows.filter(h=>h.w).length,loss=rows.filter(h=>!h.w),known=loss.filter(h=>nonneg(h.b));
-return {n,w,losses:n-w,net:sum(rows.map(h=>h.w?h.a:-h.a)),overCap:loss.filter(h=>h.a>3500).length,capExcess:sum(loss.map(h=>Math.max(0,h.a-3500))),overSuggested:known.filter(h=>h.a>h.b).length,suggestedExcess:sum(known.map(h=>Math.max(0,h.a-h.b))),known:known.length};
+
+if(!Array.isArray(x.history)){
+
+throw Error("No contiene historial");
+
 }
-function renderComparison(){
-const a=summary(s.history);
-const metric=(label,value)=>`<div class="metric"><small>${label}</small><b>${value}</b></div>`;
-const table=(title,groups)=>`<h3>${title}</h3><div class="tablewrap"><table><thead><tr><th>Grupo</th><th>G/P</th><th>% G</th><th>Neto</th></tr></thead><tbody>${groups.map(([label,rows])=>{const m=summary(rows);return `<tr><td>${label}</td><td>${m.w}/${m.losses}</td><td>${m.n?pct(m.w/m.n*100):"—"}</td><td>${money(m.net)}</td></tr>`;}).join("")}</tbody></table></div>`;
-const seq=["A","B","C"].map((v,i)=>[v,s.history.filter(h=>(h.i-1)%3===i)]);
-const formulas=Array.from({length:20},(_,i)=>["F"+(i+1),s.history.filter(h=>h.i===i+1)]);
-const rounds=[];for(let i=0;i<s.history.length;i+=20)rounds.push([String(i/20+1)+(s.history.length-i<20?" (parcial)":""),s.history.slice(i,i+20)]);
-$("comparison").innerHTML="<h2>Auditoría de importes y grupos</h2><div class='metrics'>"+
-metric("Pérdidas reales superiores a $35",a.overCap+" / "+a.losses)+metric("Exceso total sobre $35",money(a.capExcess))+
-metric("Pérdidas superiores a la sugerencia",a.overSuggested+" / "+a.known)+metric("Exceso total sobre sugerencias",money(a.suggestedExcess))+"</div>"+
-"<p><small>Estos excesos comparan pérdidas netas registradas con importes sugeridos, no prueban cuál fue la apuesta real. Son datos históricos, no una estrategia ni una predicción. Las vueltas agrupan cada 20 operaciones en orden de registro.</small></p>"+table("Por secuencia original",seq)+table("Por vuelta",rounds)+"<details><summary>Por fórmula individual</summary>"+table("F1–F20",formulas)+"</details>";
+
+const s=initial();
+
+for(const h of x.history){
+
+apply(s,{
+
+type:"op",
+
+i:h.i,
+
+w:h.w,
+
+a:h.a,
+
+reset:h.reset===true,
+
+at:h.at
+
+},false);
+
+if(safe(h.balance)&&h.balance!==s.balance){
+
+throw Error(
+
+"Saldo historico no concilia. Respaldo original conservado."
+
+);
+
 }
-function ledgerValid(r){return !!r&&[r.beforeU,r.beforeD,r.addedU,r.addedD,r.afterU,r.afterD].every(nonneg)&&Array.isArray(r.allocations)&&r.allocations.every(x=>x&&Number.isInteger(x.i)&&x.i>=1&&x.i<=20&&nonneg(x.u)&&nonneg(x.d)&&[2500,3500].includes(x.target));}
-function ledgerCheck(h){const r=h.redistribution;if(!ledgerValid(r))return false;return r.beforeU+r.addedU-sum(r.allocations.map(x=>x.u))===r.afterU&&r.beforeD+r.addedD-sum(r.allocations.map(x=>x.d))===r.afterD&&(!h.w?r.addedU+r.addedD===0:nonneg(h.theoretical)&&r.addedU+r.addedD===Math.max(0,h.theoretical-h.a));}
-function renderDistribution(){
-const logged=s.history.filter(h=>h.redistribution!==undefined);
-const checked=logged.filter(ledgerCheck).length;
-const old=s.history.length-logged.length;
-const last=logged[logged.length-1];
-const currentMatches=!last||!ledgerValid(last.redistribution)||last!==s.history[s.history.length-1]?null:last.redistribution.afterU===s.ru&&last.redistribution.afterD===s.rd;
-const rows=s.history.map((h,i)=>({h,i})).filter(({h})=>ledgerValid(h.redistribution)).slice(-25).reverse().map(({h,i})=>{const r=h.redistribution;return `<tr><td>${i+1} / F${h.i}</td><td>${money(r.beforeU+r.beforeD)}</td><td>${money(r.addedU+r.addedD)}</td><td>${money(sum(r.allocations.map(x=>x.u+x.d)))}</td><td>${money(r.afterU+r.afterD)}</td><td>${ledgerCheck(h)?"OK":"Revisar"}</td></tr>`;}).join("");
-$("distributionAudit").innerHTML=`<h2>Auditoría de redistribución</h2><p>Reserva superior: <b>${money(s.ru)}</b> · Inferior: <b>${money(s.rd)}</b></p><p>Movimientos con auditoría correcta: ${checked} / ${logged.length}. Sin registro detallado antiguo: ${old}.</p>${currentMatches===false?'<p class="notice">La última reserva auditada no coincide con el estado actual.</p>':""}${old?'<p class="notice">La reserva heredada se conserva sin modificar. No es posible certificar ni eliminar duplicados antiguos solo con el historial disponible.</p>':""}<div class="tablewrap"><table><thead><tr><th>Op. / F</th><th>Antes</th><th>Añadido</th><th>Repartido</th><th>Después</th><th>Control</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Sin movimientos detallados todavía.</td></tr>'}</tbody></table></div><p><small>Últimos 25 movimientos detallados. El respaldo JSON conserva cada asignación superior e inferior por fórmula desde v9. Las pérdidas nuevas no se añaden a la reserva; las ganancias registran solo el déficit teórico, conforme a las reglas existentes. Una conciliación correcta no demuestra rentabilidad.</small></p>`;
+
 }
-function renderRisk(){const limit=nonneg(s.riskLimit)&&s.riskLimit>0?s.riskLimit:null;const loss=Math.max(0,baseCapital-s.balance),m=performance();$("riskLimit").value=limit?(limit/100).toFixed(2):"";const alerts=[];if(limit&&loss>=limit)alerts.push("Alerta: se alcanzó el límite de pérdida neta configurado. Considera detener las apuestas.");if(m.maxDDPct>=20)alerts.push("La caída histórica alcanzó al menos 20% desde un pico.");if(s.balance===0)alerts.push("Saldo cero.");$("riskStatus").textContent=(limit?"Límite de alerta: "+money(limit)+". ":"Sin alerta personal configurada. ")+"Pérdida neta actual: "+money(loss)+". "+alerts.join(" ");$("riskStatus").className=alerts.length?"notice":"";}
-$("riskSave").onclick=function(){if(!freshStorage())return;const value=$("riskLimit").value.trim();const n=Math.round(Number(value)*100);if(value&&(!nonneg(n)||n===0)){ $("riskStatus").textContent="Importe inválido.";return;}if(value)s.riskLimit=n;else delete s.riskLimit;save();renderRisk();};
-function renderHistory(){
-const filter=$("historyFilter").value||"all", formula=$("historyFormula").value||"all";
-const rows=s.history.filter(h=>(filter==="all"||(filter==="win"?h.w:!h.w))&&(formula==="all"||h.i===Number(formula)));
-$("historyCount").textContent=`${rows.length} coincidencias · mostrando hasta 100 recientes`;
-$("history").innerHTML=rows.slice(-100).reverse().map(h=>"<p>F"+h.i+" · "+(h.w?"G":"P")+" · "+money(h.a)+" · Sugerido "+(nonneg(h.b)?money(h.b):"—")+" · Saldo "+money(h.balance)+(!h.w&&h.a>3500?" · Pérdida superior a $35":"")+"</p>").join("")||"<p>Sin operaciones.</p>";
+
+if(safe(x.balance)&&x.balance!==s.balance){
+
+throw Error("Saldo final no concilia");
+
 }
-function renderAudit(){
-let expected=baseCapital, mismatches=0;
-for(const h of s.history){expected+=h.w?h.a:-h.a;if(expected!==h.balance)mismatches++;expected=h.balance;}
-const endMismatch=expected!==s.balance;
-const issues=[];
-if(mismatches)issues.push(`${mismatches} movimientos con diferencia respecto al saldo anterior.`);
-if(endMismatch)issues.push("El saldo actual no coincide con el último saldo del historial.");
-if(s.balance===0)issues.push("Saldo registrado en cero.");
-if(s.history.some(h=>!h.w&&h.a>3500))issues.push("Hay pérdidas reales superiores al tope sugerido de $35.");
-if(s.history.some(h=>h.redistribution!==undefined&&!ledgerCheck(h)))issues.push("Hay movimientos de redistribución v9 que requieren revisión.");
-$("audit").textContent=issues.length?issues.join(" "):"Sin diferencias aritméticas detectadas en el historial disponible.";
-$("audit").className=issues.length?"notice":"";
+
+if(safe(x.resets)&&x.resets!==s.resets){
+
+throw Error("Reinicios historicos no concilian");
+
 }
-function renderChart(){
-const values=[baseCapital,...s.history.map(h=>h.balance)];
-if(values[values.length-1]!==s.balance)values.push(s.balance);
-let lo=values.reduce((a,b)=>Math.min(a,b)),hi=values.reduce((a,b)=>Math.max(a,b));
-const span=Math.max(1,hi-lo),count=values.length;
-const samples=values.map((v,i)=>({v,i})).filter(({i})=>count<=1000||i===0||i===count-1||i%Math.ceil(count/1000)===0);
-const points=samples.map(({v,i})=>`${(12+296*i/Math.max(1,count-1)).toFixed(2)},${(132-114*(v-lo)/span).toFixed(2)}`).join(" ");
-$("balanceChart").innerHTML='<path d="M12 18 V132 H308" fill="none" stroke="#84919e"/><polyline points="'+points+'" fill="none" stroke="#a4cfff" stroke-width="2"/><text x="12" y="12" font-size="10" fill="#bbc4cd">'+money(hi)+'</text><text x="12" y="147" font-size="10" fill="#bbc4cd">'+money(lo)+'</text>';
-$("chartInfo").textContent=`Inicio ${money(baseCapital)} · Saldo registrado ${money(s.balance)} · ${s.history.length} operaciones`+(count>1000?" · Gráfico simplificado":"");
+
+return s;
+
 }
-function exportCSV(){
-const header="operacion,formula,resultado,importe_real_usd,saldo_usd,sugerido_usd,teorico_usd,fecha_utc,reserva_antes_usd,reserva_agregada_usd,reserva_repartida_usd,reserva_despues_usd";
-const rows=s.history.map((h,i)=>[i+1,h.i,h.w?"G":"P",(h.a/100).toFixed(2),(h.balance/100).toFixed(2),nonneg(h.b)?(h.b/100).toFixed(2):"",nonneg(h.theoretical)?(h.theoretical/100).toFixed(2):"",typeof h.at==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(h.at)?h.at:"",...(ledgerValid(h.redistribution)?[h.redistribution.beforeU+h.redistribution.beforeD,h.redistribution.addedU+h.redistribution.addedD,sum(h.redistribution.allocations.map(x=>x.u+x.d)),h.redistribution.afterU+h.redistribution.afterD].map(n=>(n/100).toFixed(2)):["","","",""])].join(","));
-download(new Blob([header+"\r\n"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}),"mega35-historial.csv");
+
+if(typeof module!=="undefined"&&module.exports){
+
+module.exports={
+
+initial,
+
+apply,
+
+replay,
+
+importData,
+
+values,
+
+shares,
+
+cap,
+
+audit
+
+};
+
 }
-function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function backup(){
-const blob=new Blob([JSON.stringify(s)],{type:"application/json"});
-download(blob,"mega35-respaldo.json");
-}
-async function restore(){
+
+if(typeof document!=="undefined"){
+
+const $=id=>document.getElementById(id);
+
+let s=initial();
+
+let blocked=false;
+
+let lastStored=null;
+
+const msg=t=>$("message").textContent=t;
+
+function load(){
+
 try{
-const x=JSON.parse(await $("file").files[0].text());
-if(!validState(x))throw Error();
-if(!confirm("¿Importar este respaldo con "+x.history.length+" operaciones y saldo "+money(x.balance)+"? Reemplazará el estado actual."))return;
-storageBlocked=false;
-s=x;
-s.f.forEach(ensureLower);
-ensureActive();
-save();
-render();
-}catch(e){alert("Respaldo inválido");}
+
+lastStored=localStorage.getItem(KEY);
+
+if(lastStored){
+
+s=importData(JSON.parse(lastStored));
+
+}else{
+
+const old=localStorage.getItem(OLD);
+
+if(old){
+
+s=importData(JSON.parse(old));
+
+msg(
+
+"Historial V9 reconstruido. Original conservado."
+
+);
+
 }
-$("formula").innerHTML=Array.from({length:20},(_,i)=>
-'<option value="'+i+'">Fórmula '+(i+1)+'</option>').join("");
-$("historyFormula").innerHTML+=Array.from({length:20},(_,i)=>`<option value="${i+1}">Fórmula ${i+1}</option>`).join("");
-$("historyFilter").onchange=renderHistory;$("historyFormula").onchange=renderHistory;
-$("formula").onchange=function(){
-if(!freshStorage())return;
-s.active=Number($("formula").value);
-save();
+
+}
+
+}catch(e){
+
+blocked=true;
+
+msg(
+
+"No se pudo leer el historial: "+
+
+e.message+
+
+". Importa un respaldo valido."
+
+);
+
+}
+
+}
+
+function save(){
+
+try{
+
+if(blocked){
+
+throw Error("Guardado bloqueado");
+
+}
+
+if(localStorage.getItem(KEY)!==lastStored){
+
+throw Error(
+
+"Otra pestana modifico la V10. Recarga primero."
+
+);
+
+}
+
+const data=JSON.stringify({
+
+version:10,
+
+events:s.events
+
+});
+
+localStorage.setItem(KEY,data);
+
+lastStored=data;
+
+$("storage").textContent=
+
+"Guardado local V10 activo. V9 intacta.";
+
+return true;
+
+}catch(e){
+
+blocked=true;
+
+$("storage").textContent=
+
+e.message+" Exporta un respaldo.";
+
+return false;
+
+}
+
+}
+
+function metric(n,v){
+
+return '<div class="metric"><small>'+
+
+n+'</small><b>'+v+'</b></div>';
+
+}
+
+function render(){
+
+const v=values(s);
+
+const p=shares(s);
+
+const c=cap(s);
+
+$("metrics").innerHTML=[
+
+["Saldo real",money(s.balance)],
+
+["Ganancia neta",money(s.balance-START)],
+
+["Pendiente real",money(s.pending)],
+
+["CAP de referencia",money(c)],
+
+["Aciertos",
+
+s.history.length?
+
+(100*s.wins/s.history.length).toFixed(2)+"%":"—"],
+
+["Operaciones",s.history.length],
+
+["Promedio teorico",money(sum(v)/20)],
+
+["Maximo teorico",money(Math.max(...v))],
+
+["Saldo minimo",money(s.low)],
+
+["Reinicios generales",s.resets]
+
+].map(a=>metric(...a)).join("");
+
+$("risk").textContent=
+
+"Ganadas / perdidas: "+s.wins+" / "+s.losses+
+
+" | Caida desde el maximo: "+
+
+money(s.peak-s.balance)+
+
+(s.balance<=0?" | Saldo agotado.":"");
+
+$("formula").value=String(s.active+1);
+
+$("rows").innerHTML=v.map((n,i)=>`
+
+<tr>
+
+<td>F${i+1}</td>
+
+<td>${money(base(s.formulas[i]))}</td>
+
+<td>${money(p[i])}</td>
+
+<td>${money(n)}</td>
+
+<td>${money(Math.min(c,n))}</td>
+
+</tr>
+
+`).join("");
+
+$("seq").innerHTML=s.formulas.map((f,i)=>`
+
+<p>
+
+F${i+1}:
+
+${f.q.slice(0,f.k).map(n=>n/100).join(" + ")||"—"}
+
+| Inferior ${money(f.l)}
+
+| Restantes:
+
+${f.q.slice(f.k).map(n=>n/100).join(", ")||"—"}
+
+</p>
+
+`).join("");
+
+$("history").innerHTML=
+
+s.history.slice(-40).reverse().map((h,i)=>`
+
+<tr>
+
+<td>${s.history.length-i}</td>
+
+<td>${h.i}</td>
+
+<td>${h.w?"+":"-"}${money(h.a)}</td>
+
+<td>${money(h.balance)}</td>
+
+<td>${money(h.pending)}</td>
+
+<td>${h.reset?"Si":"—"}</td>
+
+</tr>
+
+`).join("");
+
+$("audit").textContent=
+
+"Conciliacion: "+money(START)+
+
+" + "+money(s.grossWin)+
+
+" - "+money(s.grossLoss)+
+
+" = "+money(s.balance)+
+
+". Reparto total: "+money(sum(p))+
+
+". Secuencias completadas: "+s.completed+".";
+
+$("undo").disabled=!s.events.length||blocked;
+
+for(const id of ["win","loss","reset"]){
+
+$(id).disabled=blocked;
+
+}
+
 show();
-};
-$("resetBtn").onclick=function(){
-if(!freshStorage()){ $("msg").textContent="Recarga o importa un respaldo válido antes de reiniciar.";return;}
-if(!confirm("¿Reiniciar todas las fórmulas, el saldo y el historial? Exporta un respaldo primero."))return;
-backup();
-s=initial();
+
+}
+
+function show(){
+
+const i=Number($("formula").value)-1;
+
+const v=values(s)[i];
+
+$("next").textContent=
+
+"Valor teorico: "+money(v)+
+
+" | Con CAP: "+money(Math.min(cap(s),v))+
+
+" (solo referencia)";
+
+}
+
+function commit(next,t){
+
+const previous=s;
+
+s=next;
+
+if(!save()){
+
+s=previous;
+
+msg("Cambio no guardado. Exporta un respaldo o recarga.");
+
+render();
+
+return;
+
+}
+
+render();
+
+msg(t);
+
+}
+
+function record(w){
+
+if(blocked)return;
+
+const a=Math.round(Number($("amount").value)*100);
+
+const i=Number($("formula").value);
+
+if(!safe(a)||a<=0){
+
+msg("Introduce un importe valido.");
+
+return;
+
+}
+
+if(
+
+!w&&a>s.balance&&
+
+!confirm(
+
+"La perdida supera el saldo disponible. Confirmas que ya ocurrio?"
+
+)
+
+)return;
+
+if(
+
+!w&&a>cap(s)&&
+
+!confirm(
+
+"La perdida real supera el CAP. Confirmas que ya ocurrio?"
+
+)
+
+)return;
+
+try{
+
+const n=replay(s.events);
+
+apply(n,{
+
+type:"op",
+
+i,
+
+w,
+
+a,
+
+at:new Date().toISOString()
+
+},true);
+
+commit(
+
+n,
+
+"Resultado registrado. "+
+
+(n.history.at(-1).reset?"Reinicio automatico. ":"")
+
+);
+
 $("amount").value="";
-$("msg").textContent="Reinicio total completado";
-save();
-render();
+
+}catch(e){
+
+msg(e.message);
+
+}
+
+}
+
+$("formula").innerHTML=
+
+Array.from({length:20},(_,i)=>
+
+`<option value="${i+1}">Formula ${i+1}</option>`
+
+).join("");
+
+$("formula").onchange=show;
+
+$("win").onclick=()=>record(true);
+
+$("loss").onclick=()=>record(false);
+
+$("undo").onclick=()=>{
+
+if(
+
+!blocked&&s.events.length&&
+
+confirm("Deshacer el ultimo registro o reinicio?")
+
+){
+
+commit(
+
+replay(s.events.slice(0,-1)),
+
+"Ultimo movimiento deshecho."
+
+);
+
+}
+
 };
+
+$("reset").onclick=()=>{
+
+if(
+
+!blocked&&
+
+confirm(
+
+"Reiniciar las 20 secuencias conservando saldo y pendiente?"
+
+)
+
+){
+
+const n=replay(s.events);
+
+apply(n,{type:"reset"});
+
+commit(
+
+n,
+
+"Secuencias reiniciadas. Dinero intacto."
+
+);
+
+}
+
+};
+
+$("export").onclick=()=>{
+
+const u=URL.createObjectURL(
+
+new Blob([
+
+JSON.stringify({
+
+version:10,
+
+events:s.events
+
+},null,2)
+
+],{type:"application/json"})
+
+);
+
+const a=document.createElement("a");
+
+a.href=u;
+
+a.download="mega35-v10-respaldo.json";
+
+a.click();
+
+setTimeout(()=>URL.revokeObjectURL(u),1000);
+
+};
+
+$("import").onclick=async()=>{
+
+try{
+
+const file=$("file").files[0];
+
+if(!file){
+
+throw Error("Selecciona un respaldo");
+
+}
+
+const n=importData(
+
+JSON.parse(await file.text())
+
+);
+
+if(!confirm(
+
+"Importar "+n.history.length+
+
+" operaciones, saldo "+money(n.balance)+
+
+"? Reemplaza solamente la V10."
+
+))return;
+
+lastStored=localStorage.getItem(KEY);
+
+blocked=false;
+
+commit(
+
+n,
+
+"Respaldo importado. V9 intacta."
+
+);
+
+}catch(e){
+
+msg("No importado: "+e.message);
+
+}
+
+};
+
+load();
+
+if(!blocked){
+
 save();
+
+}else{
+
+$("storage").textContent=
+
+"Guardado bloqueado hasta importar un respaldo valido.";
+
+}
+
 render();
+
+}
+
 </script>
+
 </body>
+
 </html>
